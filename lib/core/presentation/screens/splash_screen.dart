@@ -18,25 +18,32 @@ class _SplashScreenState extends State<SplashScreen> {
   late AuthCubit cubit;
 
   bool _imagesReady = false;
+  bool _precacheStarted = false;
 
   @override
   void initState() {
     super.initState();
-
     cubit = context.read<AuthCubit>();
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppUtils.precacheImages(
-        context,
-        images: [AssetPaths.splashBackground, AssetPaths.splashLogo],
-        onDone: () {
-          setState(() {
-            _imagesReady = true;
-          });
-        },
-      );
-      Future.delayed(const Duration(seconds: 1), cubit.checkAuth);
+      Future.delayed(const Duration(seconds: 2), cubit.checkAuth);
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precacheStarted) return;
+    _precacheStarted = true;
+    AppUtils.precacheImages(
+      context,
+      images: [AssetPaths.splashBackground, AssetPaths.splashLogo],
+      onDone: () {
+        if (!mounted) return;
+        setState(() {
+          _imagesReady = true;
+        });
+      },
+    );
   }
 
   @override
@@ -45,9 +52,13 @@ class _SplashScreenState extends State<SplashScreen> {
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned.fill(
-              child: Image.asset(AssetPaths.splashBackground, fit: BoxFit.fill),
-            ),
+            if (_imagesReady)
+              Positioned.fill(
+                child: Image.asset(
+                  AssetPaths.splashBackground,
+                  fit: BoxFit.fill,
+                ),
+              ),
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
@@ -56,7 +67,6 @@ class _SplashScreenState extends State<SplashScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_imagesReady) Image.asset(AssetPaths.splashLogo),
-
                     if (_imagesReady) const WaveDotsLoader(),
                   ],
                 ),
